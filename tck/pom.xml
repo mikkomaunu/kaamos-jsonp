@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.maunu.kaamos.jsonp</groupId>
+        <artifactId>parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>tck</artifactId>
+
+    <description>TCK tests for Kaamos JSONP - Jakarta JSON Processing Implementation</description>
+
+    <properties>
+        <tck.download.url>https://download.eclipse.org/jakartaee/jsonp/2.1/jakarta-jsonp-tck-${tck.version}.zip</tck.download.url>
+        <tck.zip.file>target/tck/jakarta-jsonp-tck-${tck.version}.zip</tck.zip.file>
+        <tck.extract.dir>target/tck</tck.extract.dir>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.maunu.kaamos.jsonp</groupId>
+            <artifactId>kaamos-jsonp</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
+        </dependency>
+    </dependencies>
+
+    <profiles>
+        <profile>
+            <id>setup-tck</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <executions>
+                            <!-- Create directories -->
+                            <execution>
+                                <id>create-directories</id>
+                                <phase>initialize</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <mkdir dir="${tck.extract.dir}"/>
+                                        <mkdir dir="${tck.extract.dir}/specs"/>
+                                    </target>
+                                </configuration>
+                            </execution>
+
+                            <!-- Download TCK zip from Eclipse -->
+                            <execution>
+                                <id>download-tck</id>
+                                <phase>process-resources</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <get src="${tck.download.url}" dest="${tck.zip.file}" usetimestamp="true"/>
+                                    </target>
+                                </configuration>
+                            </execution>
+
+                            <!-- Extract TCK zip -->
+                            <execution>
+                                <id>extract-tck</id>
+                                <phase>process-resources</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <unzip src="${tck.zip.file}" dest="${tck.extract.dir}"/>
+                                        <delete file="${tck.zip.file}"/>
+                                    </target>
+                                </configuration>
+                            </execution>
+
+                            <!-- Extract source JARs from artifacts directory -->
+                            <execution>
+                                <id>extract-sources</id>
+                                <phase>process-resources</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <mkdir dir="${tck.extract.dir}/jsonp-tck/artifacts/sources/common"/>
+                                        <mkdir dir="${tck.extract.dir}/jsonp-tck/artifacts/sources/test"/>
+                                        <mkdir dir="${tck.extract.dir}/jsonp-tck/artifacts/sources/test-pluggability"/>
+                                        <unzip src="${tck.extract.dir}/jsonp-tck/artifacts/jakarta.json-tck-common-${tck.version}-sources.jar"
+                                               dest="${tck.extract.dir}/jsonp-tck/artifacts/sources/common"/>
+                                        <unzip src="${tck.extract.dir}/jsonp-tck/artifacts/jakarta.json-tck-tests-${tck.version}-sources.jar"
+                                               dest="${tck.extract.dir}/jsonp-tck/artifacts/sources/test"/>
+                                        <unzip src="${tck.extract.dir}/jsonp-tck/artifacts/jakarta.json-tck-tests-pluggability-${tck.version}-sources.jar"
+                                               dest="${tck.extract.dir}/jsonp-tck/artifacts/sources/test-pluggability"/>
+                                        <delete file="${tck.extract.dir}/jsonp-tck/artifacts/jakarta.json-tck-common-${tck.version}-sources.jar"/>
+                                        <delete file="${tck.extract.dir}/jsonp-tck/artifacts/jakarta.json-tck-tests-${tck.version}-sources.jar"/>
+                                        <delete file="${tck.extract.dir}/jsonp-tck/artifacts/jakarta.json-tck-tests-pluggability-${tck.version}-sources.jar"/>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
+    <build>
+        <plugins>
+            <!-- Run TCK tests -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>execute-tck</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>mvn</executable>
+                            <arguments>
+                                <argument>-f</argument>
+                                <argument>${project.basedir}/${tck.extract.dir}/jsonp-tck/bin/pom.xml</argument>
+                                <argument>clean</argument>
+                                <argument>verify</argument>
+                                <argument>-Djsonp-impl.groupId=${project.parent.groupId}</argument>
+                                <argument>-Djsonp-impl.artifactId=kaamos-jsonp</argument>
+                                <argument>-Djsonp-impl.version=${project.parent.version}</argument>
+                                <argument>-Djimage.dir=.tmp</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
